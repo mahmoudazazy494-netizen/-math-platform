@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الأستاذ مُحَمّد ياسين العَزْعَزي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- مكتبة توليد ملفات PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style> 
+        body { font-family: 'Tajawal', sans-serif; } 
+        .hidden-section { display: none !important; }
+        /* دعم وضع الظلام */
+        .dark-mode { background-color: #111827 !important; color: #f3f4f6 !important; }
+        .dark-mode .bg-white { background-color: #1f2937 !important; color: #f3f4f6 !important; border-color: #374151 !important; }
+        .dark-mode .text-gray-800 { color: #f3f4f6 !important; }
+        .dark-mode .text-gray-700 { color: #d1d5db !important; }
+        .dark-mode .text-gray-600 { color: #9ca3af !important; }
+        .dark-mode .bg-gray-50 { background-color: #374151 !important; }
+        .dark-mode .border { border-color: #4b5563 !important; }
+        .dark-mode input, .dark-mode select { background-color: #374151 !important; color: white !important; border-color: #4b5563 !important; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4 transition-colors duration-300">
+
+    <!-- زر تبديل وضع الظلام العائم -->
+    <button onclick="toggleDarkMode()" class="fixed top-4 left-4 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white p-2.5 rounded-full shadow-lg text-xs font-bold z-50 flex items-center gap-1">
+        🌙 <span id="dark-mode-text">الوضع الداكن</span>
+    </button>
+
+    <!-- نافذة طلب كلمة المرور المخصصة -->
+    <div id="password-modal" class="hidden-section fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 text-center">🔐 دخول لوحة الأستاذ</h3>
+            <input type="password" id="admin-password-input" class="w-full px-4 py-2 border rounded-lg mb-4 text-center text-xl tracking-widest" placeholder="كلمة المرور">
+            <div class="flex gap-2">
+                <button onclick="checkCustomPassword()" class="flex-1 bg-blue-600 text-white font-bold py-2 rounded-lg">موافق</button>
+                <button onclick="closeModal()" class="flex-1 bg-gray-200 text-gray-700 font-bold py-2 rounded-lg">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد مسح السجل المخصصة -->
+    <div id="confirm-modal" class="hidden-section fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl text-center">
+            <h3 class="text-lg font-bold text-gray-800 mb-2">⚠️ تنبيه مسح السجل</h3>
+            <p class="text-xs text-gray-600 mb-4">هل أنت متأكد من مسح سجل درجات الطلاب بالكامل؟</p>
+            <div class="flex gap-2">
+                <button onclick="confirmClearResults()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-lg text-xs">موافق</button>
+                <button onclick="closeConfirmModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 rounded-lg text-xs">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة مكتبة القوانين -->
+    <div id="formulas-modal" class="hidden-section fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[80vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 class="text-base font-bold text-blue-700">📚 مكتبة القوانين والملخصات</h3>
+                <button onclick="closeFormulasModal()" class="text-xs text-gray-500 font-bold">✖ إغلاق</button>
+            </div>
+            <div id="formulas-content" class="space-y-4 text-xs text-gray-700"></div>
+        </div>
+    </div>
+
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 border-t-4 border-blue-500 relative">
+        
+        <!-- 1. تسجيل الدخول -->
+        <div id="login-section">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-blue-600 mb-2">منصة الأستاذ محمد ياسين العزعزي</h2>
+                <p class="text-xs text-gray-500 italic">"مدرس مادة الرياضيات للمرحلة الثانوية"</p>
+            </div>
+            <form onsubmit="loginUser(event)" class="space-y-4">
+                <input type="text" id="student-name" required class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400" placeholder="اسم الطالب / الطالبة">
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg text-sm shadow-md">دخول المنصة</button>
+            </form>
+            <div class="mt-4 text-center">
+                <button onclick="openModal()" class="text-xs text-blue-600 font-bold hover:underline">🔐 دخول لوحة تحكم الأستاذ</button>
+            </div>
+        </div>
+
+        <!-- 2. لوحة التحكم للطالب -->
+        <div id="dashboard-section" class="hidden-section">
+            <div class="flex justify-between items-center mb-3 bg-blue-50 p-3 rounded-xl border border-blue-100">
+                <h2 class="text-base font-bold text-blue-700" id="dash-welcome">أهلاً بك!</h2>
+                <div class="flex gap-1">
+                    <button onclick="openFormulasModal()" class="bg-indigo-600 text-white px-2 py-1 rounded-lg text-[10px] font-bold">📚 القوانين</button>
+                    <button onclick="openStudentStats()" class="bg-blue-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold">📈 سجلي</button>
+                </div>
+            </div>
+
+            <!-- لوحة شرف الأوائل المصغرة -->
+            <div class="mb-3 bg-yellow-50 border border-yellow-200 p-2.5 rounded-xl">
+                <h3 class="font-bold text-yellow-800 text-xs mb-1.5 flex items-center gap-1">🏆 لوحة شرف الأوائل</h3>
+                <div id="leaderboard-list" class="space-y-1 text-xs text-gray-700 max-h-24 overflow-y-auto"></div>
+            </div>
+
+            <h3 class="font-bold text-gray-800 mb-2 text-xs border-b pb-1">اختر الوحدة الدراسية للاختبار:</h3>
+            <div class="space-y-2 mb-3 max-h-40 overflow-y-auto" id="units-container"></div>
+            
+            <button onclick="logoutToLogin()" class="w-full bg-gray-100 text-gray-600 py-2 rounded-lg text-xs font-bold">تسجيل الخروج 🚪</button>
+        </div>
+
+        <!-- 2.5 نافذة تحليل مستوى الطالب -->
+        <div id="stats-section" class="hidden-section">
+            <div class="flex justify-between items-center mb-3 border-b pb-2">
+                <h3 class="text-sm font-bold text-blue-700">📈 تقرير الأداء وتحليل المستويات</h3>
+                <button onclick="backToDashboard()" class="text-xs text-gray-500 font-bold">⬅️ عودة</button>
+            </div>
+            <div id="stats-content" class="space-y-3 text-xs mb-4 max-h-60 overflow-y-auto"></div>
+            <button onclick="backToDashboard()" class="w-full bg-blue-600 text-white py-2 rounded-lg text-xs font-bold">العودة للرئيسية</button>
+        </div>
+
+        <!-- 3. لوحة تحكم الأستاذ -->
+        <div id="admin-section" class="hidden-section">
+            <h2 class="text-base font-bold text-blue-700 mb-3">لوحة تحكم الأستاذ 👨‍🏫</h2>
+            
+            <!-- إعداد وقت الاختبار -->
+            <div class="mb-3 p-2.5 bg-blue-50 rounded-lg border border-blue-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-gray-700">⏱️ وقت الاختبار الإجمالي:</span>
+                <select id="exam-duration-select" onchange="saveExamDuration()" class="text-xs p-1.5 border rounded bg-white font-bold text-blue-600">
+                    <option value="60">دقيقة واحدة (60 ثانية)</option>
+                    <option value="120" selected>دقيقتان (120 ثانية)</option>
+                    <option value="180">3 دقائق (180 ثانية)</option>
+                    <option value="300">5 دقائق (300 ثانية)</option>
+                </select>
+            </div>
+
+            <div class="mb-3 p-3 bg-gray-50 rounded-lg border">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-xs text-gray-800">📊 سجل درجات الطلاب:</h3>
+                    <div class="flex gap-1">
+                        <button onclick="exportToCSV()" class="bg-green-600 text-white px-2 py-1 rounded text-[10px] font-bold">Excel</button>
+                        <button onclick="exportToPDF()" class="bg-red-600 text-white px-2 py-1 rounded text-[10px] font-bold">PDF</button>
+                        <button onclick="shareResults()" class="bg-blue-600 text-white px-2 py-1 rounded text-[10px] font-bold">مشاركة</button>
+                    </div>
+                </div>
+                <div id="pdf-export-area">
+                    <div id="admin-results-list" class="max-h-32 overflow-y-auto text-xs space-y-1"></div>
+                </div>
+            </div>
+
+            <button onclick="clearStudentResults()" class="w-full bg-red-100 text-red-600 py-1.5 rounded-lg text-xs font-bold mb-2">مسح السجل</button>
+            <button onclick="logoutToLogin()" class="w-full bg-gray-200 py-1.5 rounded-lg text-xs font-bold">تسجيل الخروج 🔄</button>
+        </div>
+
+        <!-- 4. الاختبار (مع السبورة البيضاء والمساعد الذكي) -->
+        <div id="quiz-section" class="hidden-section">
+            <div class="flex justify-between items-center mb-2 border-b pb-2">
+                <span class="text-xs font-bold text-blue-600" id="quiz-unit-title">الوحدة</span>
+                <div class="flex items-center gap-2">
+                    <span id="timer-badge" class="bg-red-100 text-red-700 text-xs px-2.5 py-1 rounded-full font-bold">⏱️ 02:00</span>
+                    <span class="bg-blue-100 text-blue-700 text-xs px-2.5 py-1 rounded-full font-bold" id="score-badge">الدرجة: 0</span>
+                </div>
+            </div>
+
+            <div class="w-full bg-gray-200 h-2 rounded-full mb-3 overflow-hidden">
+                <div id="progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="mb-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs text-gray-500" id="question-number">السؤال 1</span>
+                    <button onclick="toggleWhiteboard()" class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded font-bold">🎨 سبورة الرسم</button>
+                </div>
+                <h3 class="text-sm font-bold text-gray-800 mt-1 leading-relaxed" id="question-text"></h3>
+            </div>
+
+            <!-- لوحة الرسم / السبورة البيضاء المخفية افتراضياً -->
+            <div id="whiteboard-container" class="hidden-section mb-3 border-2 border-dashed border-purple-300 p-2 rounded-xl bg-purple-50">
+                <div class="flex justify-between items-center mb-1 text-[10px] text-purple-700 font-bold">
+                    <span>سبورة مسودة الحسابات:</span>
+                    <button onclick="clearCanvas()" class="bg-red-500 text-white px-1.5 py-0.5 rounded">مسح السبورة</button>
+                </div>
+                <canvas id="whiteboard-canvas" class="w-full h-32 bg-white border rounded cursor-crosshair"></canvas>
+            </div>
+
+            <div class="space-y-2 mb-3" id="options-container"></div>
+            
+            <div id="feedback-box" class="hidden-section p-3 rounded-lg text-xs leading-relaxed mb-3"></div>
+            
+            <button id="next-btn" onclick="nextQuestion()" class="hidden-section w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg text-sm shadow-md">السؤال التالي ⬅️</button>
+        </div>
+
+        <!-- 5. النتيجة النهائية -->
+        <div id="result-section" class="hidden-section text-center py-4">
+            <div class="bg-blue-50 border border-blue-200 p-6 rounded-2xl mb-4">
+                <h3 class="text-xl font-bold text-blue-700 mb-1" id="result-title">النتيجة</h3>
+                <p class="text-xs text-gray-600 mb-4" id="result-subtitle">ملخص أداء الاختبار</p>
+                <div class="text-3xl font-bold text-blue-600 mb-2" id="final-score-text">0 / 0</div>
+            </div>
+            <button onclick="backToDashboard()" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-lg text-sm shadow-md">العودة للوحة التحكم 🏠</button>
+        </div>
+    </div>
+
+    <script>
+        // بنك الأسئلة المطور مع إضافة التلميحات الذكية (Hints)
+        const unitsData = [
+            {
+                id: 1,
+                title: "الوحدة الأولى: الدوال الحقيقية",
+                questions: [
+                    { 
+                        text: "ما هو مجال الدالة الحدودية: \\( f(x) = x^2 - 5x + 6 \\) ؟", 
+                        options: [{ text: "كل الأعداد الطبيعية", correct: false }, { text: "ح (كل الأعداد الحقيقية)", correct: true }, { text: "ح الموجبة فقط", correct: false }], 
+                        hint: "💡 تلميح: الدوال الحدودية ليس بها كسور أو جذور زوجية.",
+                        explanation: "الدالة الحدودية معرفة دائماً ولكل الأعداد الحقيقية (ح)." 
+                    },
+                    { 
+                        text: "ما هو مجال الدالة الكسرية: \\( f(x) = \\frac{1}{x - 3} \\) ؟", 
+                        options: [{ text: "\\( x = 3 \\)", correct: false }, { text: "\\( ح - \\{3\\} \\)", correct: true }, { text: "ح فقط", correct: false }], 
+                        hint: "💡 تلميح: ابحث عن القيمة التي تجعل المقام مساوياً للصفر.",
+                        explanation: "أصفار المقام هي 3، لذا يجب استثناؤها من مجموعة الأعداد الحقيقية." 
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title: "الوحدة الثانية: النهايات والاتصال",
+                questions: [
+                    { 
+                        text: "قيمة النهاية: \\( \\lim_{x \\to 2} (3x^2 - 5) \\) تساوي:", 
+                        options: [{ text: "7", correct: true }, { text: "11", correct: false }, { text: "1", correct: false }], 
+                        hint: "💡 تلميح: جرب التعويض المباشر بقيمة \\( x = 2 \\).",
+                        explanation: "بالتعويض المباشر عن \\( x = 2 \\): \\( 3(4) - 5 = 7 \\)." 
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: "الوحدة الثالثة: التفاضل (المشتقات)",
+                questions: [
+                    { 
+                        text: "مشتقة الدالة \\( f(x) = 4x^3 \\) هي:", 
+                        options: [{ text: "\\( 12x^2 \\)", correct: true }, { text: "\\( 4x^2 \\)", correct: false }, { text: "\\( 12x \\)", correct: false }], 
+                        hint: "💡 تلميح: اضرب الأس في المعامل واطرح من الأس واحداً.",
+                        explanation: "باستخدام قاعدة القوة: نضرب الأس في المعامل ونطرح من الأس 1." 
+                    }
+                ]
+            }
+        ];
+
+        // محتوى مكتبة القوانين
+        const formulasList = [
+            { title: "قوانين الوحدة الأولى (الدوال الحقيقية)", content: "• مجال الدالة كثيرة الحدود = ح.<br>• مجال الدالة الكسرية = ح - {أصفار المقام}.<br>• مجال الدالة الجذرية ذات الدليل الزوجي: ما تحت الجذر ≥ صفر." },
+            { title: "قوانين الوحدة الثانية (النهايات)", content: "• نهاية الثابت = الثابت نفسه.<br>• التعويض المباشر هو الخطوة الأولى لحساب النهايات.<br>• نظرية النهايات الأساسية." },
+            { title: "قوانين الوحدة الثالثة (التفاضل)", content: "• مشتقة الثابت = 0.<br>• قاعدة القوة: \\( \\frac{d}{dx}(x^n) = n x^{n-1} \\).<br>• مشتقة مجموع دالتين = مجموع مشتقاتهما." }
+        ];
+
+        let activeQuestions = [];
+        let currentQuizScore = 0, questionIndex = 0, studentFullName = "";
+        let timerInterval = null, totalTimeLeft = 120;
+        let activeUnitTitle = "";
+        const MARKS_PER_QUESTION = 5;
+
+        // إعدادات وضع الظلام
+        function toggleDarkMode() {
+            const root = document.getElementById('html-root');
+            root.classList.toggle('dark-mode');
+            const isDark = root.classList.contains('dark-mode');
+            localStorage.setItem('dark_mode_active', isDark);
+            document.getElementById('dark-mode-text').innerText = isDark ? "الوضع الفاتح" : "الوضع الداكن";
+        }
+
+        // استرجاع وضع الظلام عند التحميل
+        window.addEventListener('DOMContentLoaded', () => {
+            if(localStorage.getItem('dark_mode_active') === 'true') {
+                document.getElementById('html-root').classList.add('dark-mode');
+                document.getElementById('dark-mode-text').innerText = "الوضع الفاتح";
+            }
+            initWhiteboard();
+        });
+
+        // دوال السبورة البيضاء
+        let canvas, ctx, isDrawing = false;
+        function initWhiteboard() {
+            canvas = document.getElementById('whiteboard-canvas');
+            if(!canvas) return;
+            ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth - 16;
+            canvas.height = 120;
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#1d4ed8';
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDraw);
+            canvas.addEventListener('touchstart', e => { startDraw(e.touches[0]); e.preventDefault(); });
+            canvas.addEventListener('touchmove', e => { draw(e.touches[0]); e.preventDefault(); });
+            canvas.addEventListener('touchend', stopDraw);
+        }
+        function startDraw(e) { isDrawing = true; ctx.beginPath(); const rect = canvas.getBoundingClientRect(); ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top); }
+        function draw(e) { if(!isDrawing) return; const rect = canvas.getBoundingClientRect(); ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top); ctx.stroke(); }
+        function stopDraw() { isDrawing = false; }
+        function clearCanvas() { if(ctx) ctx.clearRect(0, 0, canvas.width, canvas.height); }
+        function toggleWhiteboard() {
+            const wb = document.getElementById('whiteboard-container');
+            wb.classList.toggle('hidden-section');
+            if(!wb.classList.contains('hidden-section')) { setTimeout(initWhiteboard, 50); }
+        }
+
+        // دوال مكتبة القوانين
+        function openFormulasModal() {
+            const container = document.getElementById('formulas-content');
+            container.innerHTML = "";
+            formulasList.forEach(f => {
+                container.innerHTML += `<div class="bg-blue-50 dark:bg-gray-700 p-2.5 rounded-lg border mb-2"><h4 class="font-bold text-blue-700 dark:text-blue-300 mb-1">${f.title}</h4><p>${f.content}</p></div>`;
+            });
+            document.getElementById('formulas-modal').classList.remove('hidden-section');
+            if (window.MathJax) { MathJax.typeset(); }
+        }
+        function closeFormulasModal() { document.getElementById('formulas-modal').classList.add('hidden-section'); }
+
+        function openModal() { document.getElementById('password-modal').classList.remove('hidden-section'); }
+        function closeModal() { document.getElementById('password-modal').classList.add('hidden-section'); }
+
+        function checkCustomPassword() {
+            let pass = document.getElementById('admin-password-input').value;
+            let cleanPass = pass.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+            if (cleanPass === "1234") {
+                closeModal();
+                hideAllSections();
+                document.getElementById('admin-section').classList.remove('hidden-section');
+                renderAdminData();
+                loadSavedDurationSetting();
+                document.getElementById('admin-password-input').value = "";
+            } else { alert("كلمة المرور خاطئة!"); }
+        }
+
+        function loginUser(e) { 
+            e.preventDefault(); 
+            studentFullName = document.getElementById('student-name').value; 
+            document.getElementById('dash-welcome').innerText = "أهلاً بك، " + studentFullName; 
+            backToDashboard();
+        }
+
+        function backToDashboard() { 
+            hideAllSections(); 
+            document.getElementById('dashboard-section').classList.remove('hidden-section'); 
+            renderUnitsList();
+            renderLeaderboard();
+        }
+
+        function renderUnitsList() {
+            const container = document.getElementById('units-container');
+            container.innerHTML = "";
+            unitsData.forEach(unit => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-right p-2.5 bg-white border-2 border-blue-100 rounded-xl hover:border-blue-500 transition-all flex justify-between items-center shadow-sm text-xs font-bold text-blue-700";
+                btn.innerHTML = `<span>${unit.title}</span> <span class="bg-blue-600 text-white px-2.5 py-1 rounded text-[10px]">ابدأ</span>`;
+                btn.onclick = () => startUnit(unit);
+                container.appendChild(btn);
+            });
+        }
+
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboard-list');
+            let results = JSON.parse(localStorage.getItem('student_results') || '[]');
+            container.innerHTML = "";
+
+            if (results.length === 0) {
+                container.innerHTML = "<p class='text-gray-400 text-center'>لا توجد نتائج مسجلة بعد.</p>";
+                return;
+            }
+
+            results.sort((a, b) => b.score - a.score);
+            let topStudents = results.slice(0, 5);
+
+            topStudents.forEach((st, idx) => {
+                let badgeColor = idx === 0 ? "text-yellow-600 font-bold" : idx === 1 ? "text-gray-600" : idx === 2 ? "text-amber-700" : "text-gray-600";
+                let icon = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : "🏅";
+                const item = document.createElement('div');
+                item.className = "flex justify-between items-center bg-white p-1.5 rounded border border-yellow-100 text-xs";
+                item.innerHTML = `<span class="${badgeColor}">${icon} ${idx+1}. ${st.name} (${st.unit || 'عام'})</span> <span class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded font-bold">${st.score}/${st.total}</span>`;
+                container.appendChild(item);
+            });
+        }
+
+        function openStudentStats() {
+            hideAllSections();
+            document.getElementById('stats-section').classList.remove('hidden-section');
+            const container = document.getElementById('stats-content');
+            let results = JSON.parse(localStorage.getItem('student_results') || '[]');
+            let studentResults = results.filter(r => r.name.trim() === studentFullName.trim());
+
+            if (studentResults.length === 0) {
+                container.innerHTML = "<p class='text-center text-gray-400 py-4'>لم تقم باختبار أي وحدة حتى الآن!</p>";
+                return;
+            }
+
+            let html = `<p class='font-bold text-gray-700 dark:text-gray-300 mb-2'>مرحباً ${studentFullName}، إليك تحليل أدائك:</p>`;
+            studentResults.forEach(res => {
+                let percentage = Math.round((res.score / res.total) * 100);
+                let statusColor = percentage >= 80 ? "bg-green-500" : percentage >= 50 ? "bg-blue-500" : "bg-red-500";
+                let advice = percentage >= 80 ? "🌟 ممتاز جداً! استمر في هذا المستوى العالي." : percentage >= 50 ? "👍 مستوى جيد، يمكنك تحسين درجتك بمزيد من المراجعة." : "💪 تحتاج لمراجعة هذه الوحدة جيداً وتكرار المحاولة.";
+                
+                html += `
+                    <div class="bg-gray-50 dark:bg-gray-700 p-3 rounded-xl border mb-2">
+                        <div class="flex justify-between font-bold mb-1">
+                            <span>${res.unit || 'اختبار عام'}</span>
+                            <span>${res.score} / ${res.total} (${percentage}%)</span>
+                        </div>
+                        <div class="w-full bg-gray-200 h-2 rounded-full mb-2 overflow-hidden">
+                            <div class="${statusColor} h-full" style="width: ${percentage}%"></div>
+                        </div>
+                        <p class="text-[11px] text-gray-600 dark:text-gray-300">${advice}</p>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function saveExamDuration() {
+            let dur = document.getElementById('exam-duration-select').value;
+            localStorage.setItem('exam_total_duration', dur);
+            alert("تم حفظ وقت الاختبار بنجاح!");
+        }
+
+        function loadSavedDurationSetting() {
+            let saved = localStorage.getItem('exam_total_duration') || '120';
+            document.getElementById('exam-duration-select').value = saved;
+        }
+
+        function startUnit(unit) { 
+            activeQuestions = unit.questions;
+            activeUnitTitle = unit.title;
+            currentQuizScore = 0; 
+            questionIndex = 0; 
+            hideAllSections(); 
+            document.getElementById('quiz-section').classList.remove('hidden-section'); 
+            document.getElementById('quiz-unit-title').innerText = unit.title;
+            
+            totalTimeLeft = parseInt(localStorage.getItem('exam_total_duration') || '120');
+            startTotalTimer();
+            loadQuestion(); 
+        }
+
+        function startTotalTimer() {
+            clearInterval(timerInterval);
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                totalTimeLeft--;
+                updateTimerDisplay();
+                if (totalTimeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    alert("انتهى الوقت الإجمالي للاختبار!");
+                    showFinalResult();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            let mins = Math.floor(totalTimeLeft / 60);
+            let secs = totalTimeLeft % 60;
+            document.getElementById('timer-badge').innerText = `⏱️ ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function loadQuestion() {
+            const q = activeQuestions[questionIndex];
+            document.getElementById('question-number').innerText = `السؤال ${questionIndex + 1} من ${activeQuestions.length}`;
+            document.getElementById('question-text').innerHTML = q.text;
+            
+            const progressPercent = ((questionIndex) / activeQuestions.length) * 100;
+            document.getElementById('progress-bar').style.width = progressPercent + "%";
+            
+            const container = document.getElementById('options-container'); 
+            container.innerHTML = "";
+            
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-right p-2.5 border-2 border-gray-200 rounded-lg text-xs hover:border-blue-400 hover:bg-blue-50 transition-all font-medium block mb-2";
+                btn.innerHTML = opt.text;
+                btn.onclick = () => checkAnswer(opt.correct, btn);
+                container.appendChild(btn);
+            });
+            
+            document.getElementById('feedback-box').classList.add('hidden-section');
+            document.getElementById('next-btn').classList.add('hidden-section');
+            if (window.MathJax) { MathJax.typeset(); }
+        }
+
+        function checkAnswer(isCorrect, selectedBtn) {
+            const box = document.getElementById('feedback-box');
+            box.classList.remove('hidden-section');
+            
+            const q = activeQuestions[questionIndex];
+
+            if (isCorrect) {
+                // إجابة صحيحة من أول مرة
+                currentQuizScore += MARKS_PER_QUESTION;
+                selectedBtn.classList.replace('border-gray-200', 'border-green-500');
+                selectedBtn.classList.replace('hover:border-blue-400', 'bg-green-50');
+                document.getElementById('score-badge').innerText = `الدرجة: ${currentQuizScore}`;
+                box.className = "p-3 rounded-lg text-xs bg-green-100 text-green-800 border border-green-300 mb-3";
+                box.innerHTML = "<strong>ممتاز! (+5 درجات)</strong><br>" + q.explanation;
+                
+                // تعطيل الأزرار والانتقال للتالي
+                const buttons = document.getElementById('options-container').getElementsByTagName('button');
+                for(let b of buttons) { b.disabled = true; b.classList.add('opacity-50'); }
+                selectedBtn.classList.remove('opacity-50');
+                document.getElementById('next-btn').classList.remove('hidden-section');
+            } else {
+                // إجابة خاطئة -> إظهار التلميح (المساعد الذكي) ومنح فرصة أخرى
+                selectedBtn.classList.add('opacity-40', 'line-through');
+                selectedBtn.disabled = true;
+                
+                box.className = "p-3 rounded-lg text-xs bg-amber-50 text-amber-800 border border-amber-300 mb-3";
+                box.innerHTML = `<strong>تنبيه: إجابة غير دقيقة.</strong><br>${q.hint || 'حاول اختيار الإجابة الصحيحة الأخرى.'}`;
+            }
+            if (window.MathJax) { MathJax.typeset(); }
+        }
+
+        function nextQuestion() { 
+            questionIndex++; 
+            if (questionIndex < activeQuestions.length) {
+                loadQuestion(); 
+            } else { 
+                clearInterval(timerInterval);
+                showFinalResult();
+            } 
+        }
+
+        function showFinalResult() {
+            hideAllSections();
+            document.getElementById('result-section').classList.remove('hidden-section');
+
+            const totalPossibleMarks = activeQuestions.length * MARKS_PER_QUESTION;
+            document.getElementById('final-score-text').innerText = `${currentQuizScore} / ${totalPossibleMarks}`;
+
+            saveStudentResult(studentFullName, currentQuizScore, totalPossibleMarks, activeUnitTitle);
+        }
+
+        function saveStudentResult(name, score, total, unit) {
+            let results = JSON.parse(localStorage.getItem('student_results') || '[]');
+            results.push({
+                name: name,
+                score: score,
+                total: total,
+                unit: unit,
+                date: new Date().toLocaleDateString('ar-SA')
+            });
+            localStorage.setItem('student_results', JSON.stringify(results));
+        }
+
+        function renderAdminData() {
+            const resultsContainer = document.getElementById('admin-results-list');
+            let results = JSON.parse(localStorage.getItem('student_results') || '[]');
+            resultsContainer.innerHTML = "";
+
+            if (results.length === 0) {
+                resultsContainer.innerHTML = "<p class='text-gray-400 text-center py-2'>لا توجد درجات مسجلة.</p>";
+                return;
+            }
+
+            results.forEach((res, idx) => {
+                const resItem = document.createElement('div');
+                resItem.className = "flex justify-between items-center bg-white p-2 rounded border mb-1 text-xs";
+                resItem.innerHTML = `<span><strong>${idx + 1}. ${res.name}</strong> (${res.unit || ''})</span> <span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-bold">${res.score} / ${res.total}</span>`;
+                resultsContainer.appendChild(resItem);
+            });
+        }
+
+        function exportToCSV() {
+            let results = JSON.parse(localStorage.getItem('student_results') || '[]');
+            if(results.length === 0) return alert("لا توجد بيانات للتصدير!");
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFFاسم الطالب,الوحدة,الدرجة,التاريخ\n";
+            results.forEach(r => { csvContent += `${r.name},${r.unit},${r.score}/${r.total},${r.date}\n`; });
+            let encodedUri = encodeURI(csvContent);
+            let link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "student_results.csv");
+            document.body.appendChild(link);
+            link.click();
+        }
+
+        function exportToPDF() {
+            let results = JSON.parse(localStorage.getItem('student_results') || '[]');
+            if(results.length === 0) return alert("لا توجد بيانات للتصدير!");
+            const element = document.getElementById('pdf-export-area');
+            const opt = { margin: 1, filename: 'سجل_درجات_الطلاب.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+            html2pdf().from(element).set(opt).save();
+        }
+
+        function shareResults() {
+            let results = JSON.parse(localStorage.getItem('student_results') || '[]');
+            if(results.length === 0) return alert("لا توجد بيانات للمشاركة!");
+            let shareText = "📊 سجل درجات الطلاب في منصة الأستاذ محمد ياسين:\n\n";
+            results.forEach((r, i) => { shareText += `${i+1}. ${r.name} (${r.unit}): ${r.score}/${r.total}\n`; });
+            navigator.clipboard.writeText(shareText).then(() => { alert("تم نسخ السجل لصقه في واتساب."); });
+        }
+
+        function clearStudentResults() {
+            document.getElementById('confirm-modal').classList.remove('hidden-section');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden-section');
+        }
+
+        function confirmClearResults() {
+            localStorage.removeItem('student_results');
+            renderAdminData();
+            renderLeaderboard();
+            closeConfirmModal();
+            alert("تم مسح السجل بنجاح.");
+        }
+
+        function logoutToLogin() { hideAllSections(); document.getElementById('login-section').classList.remove('hidden-section'); }
+        function hideAllSections() { 
+            clearInterval(timerInterval);
+            document.querySelectorAll('div[id$="-section"]').forEach(s => s.classList.add('hidden-section')); 
+        }
+    </script>
+</body>
+</html>
